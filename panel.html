@@ -269,14 +269,13 @@
         }
 
         function escapeHTML(str) {
-            return String(str ?? "")
-                .replace(/&/g, "&")
-                .replace(/</g, "<")
-                .replace(/>/g, ">")
-                .replace(/"/g, """)
-                .replace(/'/g, "'");
-        }
-
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
         function toggleLimpiezaBox() {
             const box = document.getElementById("boxLimpieza");
             box.style.display = (box.style.display === "block") ? "none" : "block";
