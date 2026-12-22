@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Peticiones - Panel</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            padding: 20px 10px;
+            max-width: 950px;
+            margin: 0 auto;
+            color: #5D4037;
+            background-color: #FDF6EC;
+        }
+        .main-container {
+            background-color: #FFFFFF;
+            padding: 20px 15px;
+            border-radius: 12px;
+            border: 1px solid #F3E5DC;
+            box-shadow: 0 4px 15px rgba(93, 64, 55, 0.05);
+            width: 100%;
+            overflow: hidden;
+        }
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #FDF6EC;
+        }
+        .acciones-header {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        h2 { margin: 0; color: #5D4037; font-weight: 700; font-size: 20px; }
+
+        .titulo-fecha {
+            margin-top: 25px;
+            margin-bottom: 12px;
+            color: #8D6E63;
+            font-size: 15px;
+            font-weight: 700;
+            border-bottom: 2px solid #FAF0E6;
+            padding-bottom: 5px;
+        }
+
+        .btn-imprimir, .btn-eliminar-todo {
+            flex: 1;
+            text-align: center;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+        .btn-imprimir { background-color: #F48FB1; color: white; }
+        .btn-imprimir:hover { background-color: #F06292; }
+        .btn-eliminar-todo { background-color: #E57373; color: white; }
+        .btn-eliminar-todo:hover { background-color: #D32F2F; }
+
+        .alerta-exito, .alerta-error {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+        .alerta-exito {
+            background-color: #E8F5E9;
+            color: #2E7D32;
+            border: 1px solid #C8E6C9;
+        }
+        .alerta-error {
+            background-color: #FFEBEE;
+            color: #C62828;
+            border: 1px solid #FFCDD2;
+        }
+
+        .admin-limpieza-section {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px dashed #E0D7D3;
+            text-align: center;
+        }
+        .btn-toggle-limpieza {
+            background: none;
+            border: none;
+            color: #A1887F;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .btn-toggle-limpieza:hover { color: #5D4037; }
+        .box-limpieza {
+            display: none;
+            margin: 12px auto 0 auto;
+            max-width: 320px;
+            background-color: #FAFAFA;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #E0E0E0;
+        }
+        .input-pin {
+            width: 100%;
+            padding: 8px;
+            font-size: 13px;
+            border: 1px solid #D7CCC8;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 5px;
+            margin-bottom: 20px;
+            background-color: #FFF;
+            min-width: 500px;
+        }
+        th, td {
+            border: 1px solid #E6D7CF;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 14px;
+        }
+        th {
+            background-color: #FAF0E6;
+            font-weight: 700;
+            color: #5D4037;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+        tr.fila-peticion {
+            cursor: context-menu;
+            user-select: text;
+        }
+        tr.fila-peticion:nth-child(even) td { background-color: #FDFBF9; }
+        tr.fila-peticion:hover td { background-color: #FFF0F5; }
+        .hora { color: #8D6E63; font-weight: 600; white-space: nowrap; }
+        .nombre { color: #5D4037; font-weight: 700; }
+        .peticion { line-height: 1.4; color: #6D4C41; white-space: pre-line; }
+
+        #context-menu {
+            display: none;
+            position: absolute;
+            z-index: 1000;
+            background-color: #FFFFFF;
+            border: 1px solid #F3E5DC;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(93, 64, 55, 0.15);
+            padding: 5px 0;
+            min-width: 160px;
+        }
+        #context-menu button {
+            width: 100%;
+            background: none;
+            border: none;
+            padding: 10px 15px;
+            text-align: left;
+            color: #D32F2F;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #context-menu button:hover { background-color: #FFEBEE; }
+
+        @media (min-width: 600px) {
+            body { padding: 40px 20px; }
+            .main-container { padding: 30px; }
+            .acciones-header { width: auto; }
+            .btn-imprimir { flex: none; font-size: 13px; padding: 10px 18px; }
+            h2 { font-size: 22px; }
+            th, td { padding: 14px 16px; font-size: 15px; }
+            table { min-width: 100%; }
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; background-color: white !important; color: black !important; }
+            .main-container { box-shadow: none !important; border: none !important; padding: 0 !important; background-color: white !important; }
+            table { border: 1px solid #000 !important; background-color: white !important; min-width: 100% !important; }
+            th, td { border: 1px solid #000 !important; padding: 10px !important; color: black !important; }
+            th { background-color: #eee !important; }
+            tr.fila-peticion:nth-child(even) td { background-color: white !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="header no-print">
+            <h2>Historial de Peticiones</h2>
+            <div class="acciones-header">
+                <button class="btn-imprimir" type="button" onclick="window.print()">🖨️ Imprimir Registros</button>
+            </div>
+        </div>
+
+        <div id="alertaExito" class="alerta-exito no-print"></div>
+        <div id="alertaError" class="alerta-error no-print"></div>
+
+        <div id="contenedorRegistros">
+            <div class="table-responsive">
+                <table>
+                    <tbody>
+                        <tr>
+                            <td style="text-align: center; color: #8D6E63; padding: 30px;">Cargando peticiones...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="admin-limpieza-section no-print">
+            <button type="button" class="btn-toggle-limpieza" onclick="toggleLimpiezaBox()">Limpieza del mes pasado</button>
+            <div id="boxLimpieza" class="box-limpieza">
+                <form id="formLimpiezaMes">
+                    <p style="font-size: 11px; color: #757575; margin: 0 0 8px 0;">Borra peticiones anteriores al primer día del mes actual.</p>
+                    <input type="password" id="adminPin" class="input-pin" placeholder="Ingresa PIN de seguridad" required>
+                    <button type="submit" class="btn-eliminar-todo" style="width:100%;">Borrar mes anterior</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="context-menu">
+        <button id="btn-context-eliminar" type="button">🗑️ Eliminar petición</button>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzJVNxj5SwkHydNi9jLFeC-8AWCw8LQLRX6gEFgRcNlcOTbXTP4yUpaSd8wzWZbTSYMPQ/exec";
+
+        const menu = document.getElementById("context-menu");
+        const contenedor = document.getElementById("contenedorRegistros");
+        let filaSeleccionada = null;
+
+        function mostrarAlerta(tipo, texto) {
+            const ok = document.getElementById("alertaExito");
+            const err = document.getElementById("alertaError");
+            ok.style.display = "none";
+            err.style.display = "none";
+
+            if (tipo === "ok") {
+                ok.textContent = texto;
+                ok.style.display = "block";
+            } else {
+                err.textContent = texto;
+                err.style.display = "block";
+            }
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&")
+                .replace(/</g, "<")
+                .replace(/>/g, ">")
+                .replace(/"/g, """)
+                .replace(/'/g, "'");
+        }
+
+        function toggleLimpiezaBox() {
+            const box = document.getElementById("boxLimpieza");
+            box.style.display = (box.style.display === "block") ? "none" : "block";
+        }
+
+        async function cargarRegistros() {
+            try {
+                const resp = await fetch(SCRIPT_URL);
+                const registros = await resp.json();
+
+                if (!Array.isArray(registros) || registros.length === 0) {
+                    contenedor.innerHTML = `
+                        <div class="table-responsive">
+                            <table>
+                                <tbody>
+                                    <tr>
+                                        <td style="text-align: center; color: #8D6E63; padding: 30px;">No se han recibido peticiones hasta el momento.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const grupos = {};
+                registros.forEach(r => {
+                    const clave = r.fecha_dia || "sin-fecha";
+                    if (!grupos[clave]) {
+                        grupos[clave] = {
+                            display: r.fecha_display || clave,
+                            items: []
+                        };
+                    }
+                    grupos[clave].items.push(r);
+                });
+
+                let html = "";
+                Object.keys(grupos).forEach(clave => {
+                    const grupo = grupos[clave];
+                    html += `<div class="titulo-fecha">📅 Peticiones del ${escapeHTML(grupo.display)}</div>`;
+                    html += `
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width: 15%;">Hora</th>
+                                        <th style="width: 30%;">Nombre</th>
+                                        <th style="width: 55%;">Petición</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    grupo.items.forEach(row => {
+                        html += `
+                            <tr class="fila-peticion" data-row="${Number(row.row_number)}">
+                                <td class="hora">${escapeHTML(row.hora)}</td>
+                                <td class="nombre">${escapeHTML(row.nombre)}</td>
+                                <td class="peticion">${escapeHTML(row.peticion)}</td>
+                            </tr>
+                        `;
+                    });
+                    html += `</tbody></table></div>`;
+                });
+
+                contenedor.innerHTML = html;
+                enlazarMenuContextual();
+            } catch (err) {
+                mostrarAlerta("error", "Error al cargar las peticiones desde Google Sheets.");
+            }
+        }
+
+        function enlazarMenuContextual() {
+            document.querySelectorAll(".fila-peticion").forEach(row => {
+                row.addEventListener("contextmenu", function(e) {
+                    e.preventDefault();
+                    filaSeleccionada = this.getAttribute("data-row");
+                    menu.style.left = e.pageX + "px";
+                    menu.style.top = e.pageY + "px";
+                    menu.style.display = "block";
+                });
+            });
+        }
+
+        document.addEventListener("click", function(e) {
+            if (!menu.contains(e.target)) {
+                menu.style.display = "none";
+            }
+        });
+
+        document.getElementById("btn-context-eliminar").addEventListener("click", async function() {
+            menu.style.display = "none";
+            if (!filaSeleccionada || !confirm("¿Deseas eliminar esta petición?")) return;
+
+            try {
+                const resp = await fetch(SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: "eliminar_uno",
+                        row_number: Number(filaSeleccionada)
+                    })
+                });
+                const data = await resp.json();
+                if (data.status === "deleted") {
+                    mostrarAlerta("ok", "✓ Petición eliminada correctamente.");
+                    cargarRegistros();
+                } else {
+                    mostrarAlerta("error", "✕ No se pudo eliminar la petición.");
+                }
+            } catch (err) {
+                mostrarAlerta("error", "✕ Error de conexión al eliminar.");
+            }
+        });
+
+        document.getElementById("formLimpiezaMes").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const pin = document.getElementById("adminPin").value.trim();
+            if (!confirm("¿Confirmas eliminar las peticiones del mes pasado?")) return;
+
+            try {
+                const resp = await fetch(SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: "eliminar_mes_pasado",
+                        admin_pin: pin
+                    })
+                });
+                const data = await resp.json();
+
+                if (data.status === "month_deleted") {
+                    mostrarAlerta("ok", `✓ Se han eliminado ${Number(data.count || 0)} petición(es) del mes pasado.`);
+                    document.getElementById("adminPin").value = "";
+                    cargarRegistros();
+                } else if (data.status === "invalid_pin") {
+                    mostrarAlerta("error", "✕ PIN de administración incorrecto.");
+                } else {
+                    mostrarAlerta("error", "✕ Error al limpiar el mes anterior.");
+                }
+            } catch (err) {
+                mostrarAlerta("error", "✕ Error de conexión al limpiar.");
+            }
+        });
+
+        cargarRegistros();
+    </script>
+</body>
+</html>
